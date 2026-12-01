@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** Tracks document visibility. */
 export function usePageVisible(): boolean {
@@ -25,7 +25,9 @@ export function useAsyncData<T>(
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const fetcherRef = useRef(fetcher);
-  fetcherRef.current = fetcher;
+  useLayoutEffect(() => {
+    fetcherRef.current = fetcher;
+  });
   const visible = usePageVisible();
   const [tick, setTick] = useState(0);
   const enabled = opts?.enabled !== false;
