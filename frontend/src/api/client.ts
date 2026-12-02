@@ -467,6 +467,7 @@ export interface SystemStats {
 }
 
 export interface Settings {
+  transcription_provider: string;
   transcription_base_url: string;
   transcription_api_key: string;
   transcription_model: string;

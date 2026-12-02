@@ -10,7 +10,8 @@ from .. import loglevel, settings_store
 from ..detection.llm import LLMClient
 from ..notifications import send_test
 from ..pipeline import scheduler
-from ..transcription.openai_compat import build_transcriber
+from ..transcription.registry import PROVIDERS as TRANSCRIPTION_PROVIDERS
+from ..transcription.registry import build_transcriber
 from .deps import get_session
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
@@ -33,6 +34,10 @@ async def put_settings(
     if "promo_episode_action" in body and body["promo_episode_action"] not in settings_store.PROMO_ACTIONS:
         raise HTTPException(
             400, f"promo_episode_action must be one of {', '.join(settings_store.PROMO_ACTIONS)}"
+        )
+    if "transcription_provider" in body and body["transcription_provider"] not in TRANSCRIPTION_PROVIDERS:
+        raise HTTPException(
+            400, f"transcription_provider must be one of {', '.join(TRANSCRIPTION_PROVIDERS)}"
         )
     try:
         await settings_store.set_many(session, body)

@@ -10,8 +10,8 @@ from ...audio import ffmpeg
 from ...db import session_factory
 from ...models import TranscriptionCall, utcnow
 from ...transcription import sentences
-from ...transcription.base import Transcript, TranscriptionProvider
-from ...transcription.openai_compat import build_transcriber
+from ...transcription.base import Transcript, TranscriptionProvider, TranscriptionResult
+from ...transcription.registry import build_transcriber
 from ..context import EpisodeContext
 
 # Split ratio kept below 1.0 to give slack for opus/ogg container overhead so
@@ -27,6 +27,7 @@ SPLIT_OVERLAP_S = 8.0
 def _record_raw_call(
     raw_calls: list[dict],
     transcriber: TranscriptionProvider,
+    result: TranscriptionResult,
     ctx: EpisodeContext,
     *,
     part: int,
@@ -38,14 +39,14 @@ def _record_raw_call(
     upload_bytes: int | None = None,
 ) -> None:
     """Append one provider call's raw response to the debug log (best effort)."""
-    payload = getattr(transcriber, "last_raw_payload", None)
     # Audio seconds this call covered: what the provider says it processed,
-    # falling back to the part's owned window (excludes overlap slack).
-    audio_s: float | None = None
-    if isinstance(payload, dict) and isinstance(payload.get("duration"), (int, float)):
-        audio_s = float(payload["duration"])
+    # falling back to the part's owned window (excludes overlap slack), and
+    # for a whole-file call to the transcript's length.
+    audio_s = result.audio_s
     if audio_s is None and owned_start_s is not None and owned_end_s is not None:
         audio_s = owned_end_s - owned_start_s
+    if audio_s is None and parts == 1:
+        audio_s = result.transcript.duration
     raw_calls.append(
         {
             "recorded_at": utcnow().isoformat(),
@@ -57,10 +58,10 @@ def _record_raw_call(
             "elapsed_s": round(elapsed_s, 1),
             "audio_s": audio_s,
             "upload_bytes": upload_bytes,
-            "cost_usd": getattr(transcriber, "last_cost_usd", None),
-            "url": str(ctx.settings.get("transcription_base_url") or ""),
+            "cost_usd": result.cost_usd,
+            "url": transcriber.base_url,
             "model": str(ctx.settings.get("transcription_model") or ""),
-            "payload": payload,
+            "payload": result.raw_payload,
         }
     )
 
@@ -108,9 +109,10 @@ async def _transcribe_in_parts(
         transcripts = []
         for i, part in enumerate(parts):
             part_started = time.monotonic()
-            transcripts.append(await transcriber.transcribe(part.path))
+            result = await transcriber.transcribe(part.path)
+            transcripts.append(result.transcript)
             _record_raw_call(
-                raw_calls, transcriber, ctx,
+                raw_calls, transcriber, result, ctx,
                 part=i + 1, parts=len(parts),
                 offset_s=part.content_start,
                 owned_start_s=part.owned_start, owned_end_s=part.owned_end,
@@ -166,15 +168,14 @@ async def run(ctx: EpisodeContext) -> None:
     if num_parts > 1:
         transcript = await _transcribe_in_parts(ctx, transcriber, upload_path, num_parts, total_duration, raw_calls)
     else:
-        transcript = await transcriber.transcribe(upload_path)
+        result = await transcriber.transcribe(upload_path)
+        transcript = result.transcript
         _record_raw_call(
-            raw_calls, transcriber, ctx,
+            raw_calls, transcriber, result, ctx,
             part=1, parts=1, offset_s=0.0, owned_start_s=None, owned_end_s=None,
             elapsed_s=time.monotonic() - started,
             upload_bytes=upload_size,
         )
-        if raw_calls[-1]["audio_s"] is None:
-            raw_calls[-1]["audio_s"] = transcript.duration
     elapsed = time.monotonic() - started
     if not transcript.segments:
         raise RuntimeError("transcription returned no segments")

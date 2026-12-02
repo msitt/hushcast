@@ -15,7 +15,7 @@ Hushcast is a self-hosted server that removes ads from your podcasts. Add a podc
 ## Highlights
 
 - **Works with any podcast app.** Each podcast gets its own private RSS feed. Subscribe to it like any other show.
-- **Bring your own AI.** Works with any OpenAI-compatible transcription and chat endpoint: cloud APIs or fully local models. No data leaves your network unless you choose a cloud provider.
+- **Bring your own AI.** Works with any OpenAI-compatible transcription and chat endpoint, plus Deepgram and ElevenLabs directly: cloud APIs or fully local models. No data leaves your network unless you choose a cloud provider.
 - **Invisible when it matters.** Only fully processed episodes appear in your feed, so your app never sees a half-finished episode, and listening history is preserved.
 - **Tunable detection.** Edit the detection prompt, add per-podcast hints, and correct mistakes. Corrections feed back into future detection.
 
@@ -23,9 +23,9 @@ Hushcast is a self-hosted server that removes ads from your podcasts. Add a podc
 
 ### 1. Pick your AI endpoints
 
-You need two OpenAI-compatible endpoints, entered in **Settings** on first run:
+You need two endpoints, entered in **Settings** on first run:
 
-- **Transcription**: anything implementing the OpenAI transcriptions API.
+- **Transcription**: anything implementing the OpenAI transcriptions API, or Deepgram or ElevenLabs through their own APIs (pick the provider first).
 - **LLM**: anything implementing the OpenAI chat-completions API.
 
 <details>
@@ -49,6 +49,21 @@ You need two OpenAI-compatible endpoints, entered in **Settings** on first run:
 | Transcription model | `whisper-large-v3` |
 | LLM base URL | `https://openrouter.ai/api/v1` |
 | LLM model | any chat model, e.g. `z-ai/glm-5.3-flash` |
+
+</details>
+
+<details>
+<summary><b>Example: Deepgram or ElevenLabs directly</b> (one episode per request, consistent speaker labels)</summary>
+
+| Setting | Value |
+|---|---|
+| Transcription provider | `Deepgram` or `ElevenLabs` |
+| Transcription API key | your Deepgram or ElevenLabs key |
+| Transcription model | `nova-3` or `scribe_v3` (filled in when you pick the provider) |
+| Diarize speakers | on |
+| LLM | any of the other examples |
+
+Going direct sends each episode in one request, where OpenRouter needs long episodes split into parts. Speaker labels then stay the same across the whole episode. Neither provider reports a price per request, so these calls show no cost on the System page.
 
 </details>
 

@@ -1,0 +1,70 @@
+{
+  "metadata": {
+    "request_id": "00000000-0000-0000-0000-000000000000",
+    "created": "2026-12-01T00:00:00.000Z",
+    "duration": 21.5,
+    "channels": 1,
+    "models": ["00000000-0000-0000-0000-000000000001"]
+  },
+  "results": {
+    "channels": [
+      {
+        "detected_language": "en",
+        "alternatives": [
+          {
+            "transcript": "Welcome back to the show. This episode is brought to you by Acme. Use code pod.",
+            "confidence": 0.99,
+            "words": [
+              {"word": "welcome", "start": 0.08, "end": 0.48, "confidence": 0.99, "speaker": 0, "punctuated_word": "Welcome"},
+              {"word": "back", "start": 0.48, "end": 0.72, "confidence": 0.99, "speaker": 0, "punctuated_word": "back"},
+              {"word": "to", "start": 0.72, "end": 0.84, "confidence": 0.99, "speaker": 0, "punctuated_word": "to"},
+              {"word": "the", "start": 0.84, "end": 0.96, "confidence": 0.99, "speaker": 0, "punctuated_word": "the"},
+              {"word": "show", "start": 0.96, "end": 1.4, "confidence": 0.99, "speaker": 0, "punctuated_word": "show."},
+              {"word": "this", "start": 12.0, "end": 12.2, "confidence": 0.99, "speaker": 1, "punctuated_word": "This"},
+              {"word": "episode", "start": 12.2, "end": 12.6, "confidence": 0.99, "speaker": 1, "punctuated_word": "episode"},
+              {"word": "is", "start": 12.6, "end": 12.7, "confidence": 0.99, "speaker": 1, "punctuated_word": "is"},
+              {"word": "brought", "start": 12.7, "end": 12.95, "confidence": 0.99, "speaker": 1, "punctuated_word": "brought"},
+              {"word": "to", "start": 12.95, "end": 13.05, "confidence": 0.99, "speaker": 1, "punctuated_word": "to"},
+              {"word": "you", "start": 13.05, "end": 13.2, "confidence": 0.99, "speaker": 1, "punctuated_word": "you"},
+              {"word": "by", "start": 13.2, "end": 13.35, "confidence": 0.99, "speaker": 1, "punctuated_word": "by"},
+              {"word": "acme", "start": 13.35, "end": 13.9, "confidence": 0.99, "speaker": 1, "punctuated_word": "Acme."},
+              {"word": "use", "start": 14.2, "end": 14.4, "confidence": 0.99, "speaker": 1, "punctuated_word": "Use"},
+              {"word": "code", "start": 14.4, "end": 14.7, "confidence": 0.99, "speaker": 1, "punctuated_word": "code"},
+              {"word": "pod", "start": 14.7, "end": 15.1, "confidence": 0.99, "speaker": 1, "punctuated_word": "pod."}
+            ]
+          }
+        ]
+      }
+    ],
+    "utterances": [
+      {
+        "start": 0.08, "end": 1.4, "confidence": 0.99, "channel": 0, "speaker": 0, "id": "u1",
+        "transcript": "Welcome back to the show.",
+        "words": [
+          {"word": "welcome", "start": 0.08, "end": 0.48, "confidence": 0.99, "speaker": 0, "speaker_confidence": 0.9, "punctuated_word": "Welcome"},
+          {"word": "back", "start": 0.48, "end": 0.72, "confidence": 0.99, "speaker": 0, "speaker_confidence": 0.9, "punctuated_word": "back"},
+          {"word": "to", "start": 0.72, "end": 0.84, "confidence": 0.99, "speaker": 0, "speaker_confidence": 0.9, "punctuated_word": "to"},
+          {"word": "the", "start": 0.84, "end": 0.96, "confidence": 0.99, "speaker": 0, "speaker_confidence": 0.9, "punctuated_word": "the"},
+          {"word": "show", "start": 0.96, "end": 1.4, "confidence": 0.99, "speaker": 0, "speaker_confidence": 0.9, "punctuated_word": "show."}
+        ]
+      },
+      {
+        "start": 12.0, "end": 15.1, "confidence": 0.99, "channel": 0, "speaker": 1, "id": "u2",
+        "transcript": "This episode is brought to you by Acme. Use code pod.",
+        "words": [
+          {"word": "this", "start": 12.0, "end": 12.2, "confidence": 0.99, "speaker": 1, "speaker_confidence": 0.9, "punctuated_word": "This"},
+          {"word": "episode", "start": 12.2, "end": 12.6, "confidence": 0.99, "speaker": 1, "speaker_confidence": 0.9, "punctuated_word": "episode"},
+          {"word": "is", "start": 12.6, "end": 12.7, "confidence": 0.99, "speaker": 1, "speaker_confidence": 0.9, "punctuated_word": "is"},
+          {"word": "brought", "start": 12.7, "end": 12.95, "confidence": 0.99, "speaker": 1, "speaker_confidence": 0.9, "punctuated_word": "brought"},
+          {"word": "to", "start": 12.95, "end": 13.05, "confidence": 0.99, "speaker": 1, "speaker_confidence": 0.9, "punctuated_word": "to"},
+          {"word": "you", "start": 13.05, "end": 13.2, "confidence": 0.99, "speaker": 1, "speaker_confidence": 0.9, "punctuated_word": "you"},
+          {"word": "by", "start": 13.2, "end": 13.35, "confidence": 0.99, "speaker": 1, "speaker_confidence": 0.9, "punctuated_word": "by"},
+          {"word": "acme", "start": 13.35, "end": 13.9, "confidence": 0.99, "speaker": 1, "speaker_confidence": 0.9, "punctuated_word": "Acme."},
+          {"word": "use", "start": 14.2, "end": 14.4, "confidence": 0.99, "speaker": 1, "speaker_confidence": 0.9, "punctuated_word": "Use"},
+          {"word": "code", "start": 14.4, "end": 14.7, "confidence": 0.99, "speaker": 1, "speaker_confidence": 0.9, "punctuated_word": "code"},
+          {"word": "pod", "start": 14.7, "end": 15.1, "confidence": 0.99, "speaker": 1, "speaker_confidence": 0.9, "punctuated_word": "pod."}
+        ]
+      }
+    ]
+  }
+}

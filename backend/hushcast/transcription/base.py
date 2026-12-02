@@ -136,13 +136,32 @@ class ProviderCapabilities:
     supports_diarization: bool = False
 
 
+@dataclass
+class TranscriptionResult:
+    """One provider call: the transcript plus what the call reported about itself."""
+
+    transcript: Transcript
+    # the provider's response as received, kept for the per-call debug log
+    raw_payload: Any = None
+    # USD the provider said the call cost, None when it did not say (0 means free)
+    cost_usd: float | None = None
+    # seconds of audio the provider says it processed, None when it did not say
+    audio_s: float | None = None
+
+
 class TranscriptionProvider(ABC):
+    # Test hook: an httpx transport every request goes through instead of the network.
+    transport: Any = None
+
+    def __init__(self, base_url: str) -> None:
+        self.base_url = base_url.rstrip("/")
+
     @property
     @abstractmethod
     def capabilities(self) -> ProviderCapabilities: ...
 
     @abstractmethod
-    async def transcribe(self, audio_path: Path) -> Transcript: ...
+    async def transcribe(self, audio_path: Path) -> TranscriptionResult: ...
 
     @abstractmethod
     async def health_check(self) -> None:

@@ -80,7 +80,9 @@ Respond with ONLY a JSON object in exactly this shape:
 """
 
 DEFAULTS: dict[str, Any] = {
-    # transcription provider (OpenAI-compatible, primary target: whisperx-api-server)
+    # transcription provider: openai (any OpenAI-compatible server, e.g. whisperx-api-server),
+    # deepgram or elevenlabs (their own APIs)
+    "transcription_provider": "openai",
     "transcription_base_url": "",
     "transcription_api_key": "",
     "transcription_model": "large-v3",
