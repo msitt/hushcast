@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Notes for the next release are collected in [changelog.d/](changelog.d/) and are combined into this file when a release is cut.
 
+## [1.10.0] - 2026-12-02
+
+### Added
+
+- Transcribe with Deepgram or ElevenLabs directly, without OpenRouter. Pick the provider in Settings → Transcription. Each episode goes out in one request, so speaker labels stay consistent across the whole episode.
+
 ## [1.9.1] - 2026-11-26
 
 ### Fixed

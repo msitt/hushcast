@@ -1,1 +1,0 @@
-- Transcribe with Deepgram or ElevenLabs directly, without OpenRouter. Pick the provider in Settings → Transcription. Each episode goes out in one request, so speaker labels stay consistent across the whole episode.
