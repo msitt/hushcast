@@ -369,22 +369,115 @@ function LlmCallsPanel({ episodeId }: { episodeId: string }) {
   );
 }
 
-// Tolerant extraction of segment lines from a raw provider payload: flat
-// OpenAI/Groq shape ({segments: [...]}) or whisperx's nested one
-// ({segments: {segments: [...]}}). Returns null when neither matches.
-function extractRawSegments(payload: unknown): { start: number; end: number; text: string }[] | null {
-  if (!payload || typeof payload !== "object") return null;
-  let segs = (payload as { segments?: unknown }).segments;
-  if (segs && !Array.isArray(segs) && typeof segs === "object") {
-    segs = (segs as { segments?: unknown }).segments;
-  }
-  if (!Array.isArray(segs)) return null;
-  const out: { start: number; end: number; text: string }[] = [];
-  for (const s of segs) {
-    if (s && typeof s === "object" && typeof (s as { text?: unknown }).text === "string") {
-      const seg = s as { text: string; start?: unknown; end?: unknown };
-      out.push({ start: Number(seg.start ?? 0), end: Number(seg.end ?? 0), text: seg.text });
+type RawLine = { start: number; end: number; text: string };
+
+function isObj(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === "object" && !Array.isArray(v);
+}
+
+function rawLine(start: unknown, end: unknown, text: unknown): RawLine | null {
+  if (typeof text !== "string" || !text.trim()) return null;
+  return { start: Number(start ?? 0), end: Number(end ?? start ?? 0), text: text.trim() };
+}
+
+// Deepgram: utterances when on (the default), else the smart_format
+// paragraphs' sentences. Only channel 0, as the backend transcribes.
+function deepgramLines(results: Record<string, unknown>): RawLine[] {
+  const out: RawLine[] = [];
+  if (Array.isArray(results.utterances)) {
+    for (const u of results.utterances) {
+      if (!isObj(u) || (u.channel ?? 0) !== 0) continue;
+      const line = rawLine(u.start, u.end, u.transcript);
+      if (line) out.push(line);
     }
+    if (out.length > 0) return out;
+  }
+  const channel = Array.isArray(results.channels) ? results.channels[0] : null;
+  const alt = isObj(channel) && Array.isArray(channel.alternatives) ? channel.alternatives[0] : null;
+  const paragraphs = isObj(alt) && isObj(alt.paragraphs) ? alt.paragraphs.paragraphs : null;
+  if (Array.isArray(paragraphs)) {
+    for (const p of paragraphs) {
+      if (!isObj(p) || !Array.isArray(p.sentences)) continue;
+      for (const s of p.sentences) {
+        const line = isObj(s) ? rawLine(s.start, s.end, s.text) : null;
+        if (line) out.push(line);
+      }
+    }
+  }
+  return out;
+}
+
+// ElevenLabs: one flat word list (words, spacing, sound tags). A line breaks on
+// a speaker change, around a sound tag, and after a sentence end once it is long.
+function elevenLabsLines(words: unknown[]): RawLine[] {
+  const out: RawLine[] = [];
+  let cur: { start: number; end: number; parts: string[]; speaker: unknown } | null = null;
+  const flush = () => {
+    const line = cur ? rawLine(cur.start, cur.end, cur.parts.join("")) : null;
+    if (line) out.push(line);
+    cur = null;
+  };
+  for (const w of words) {
+    if (!isObj(w) || typeof w.text !== "string") continue;
+    const start = Number(w.start ?? 0);
+    const end = Number(w.end ?? w.start ?? 0);
+    if (w.type === "spacing") {
+      if (cur) cur.parts.push(w.text);
+      continue;
+    }
+    if (w.type === "audio_event") {
+      flush();
+      const line = rawLine(start, end, w.text);
+      if (line) out.push(line);
+      continue;
+    }
+    if (cur && cur.speaker !== w.speaker_id) flush();
+    if (!cur) cur = { start, end, parts: [], speaker: w.speaker_id };
+    cur.parts.push(w.text);
+    cur.end = end;
+    if (/[.?!]["')\]]*$/.test(w.text) && cur.parts.length >= 40) flush();
+  }
+  flush();
+  return out;
+}
+
+// OpenAI-compatible servers: the flat OpenAI/Groq shape ({segments: [...]})
+// or whisperx's nested one ({segments: {segments: [...]}}).
+function openAiLines(payload: Record<string, unknown>): RawLine[] {
+  const out: RawLine[] = [];
+  let segs = payload.segments;
+  if (isObj(segs)) segs = segs.segments;
+  if (Array.isArray(segs)) {
+    for (const s of segs) {
+      const line = isObj(s) ? rawLine(s.start, s.end, s.text) : null;
+      if (line) out.push(line);
+    }
+  }
+  return out;
+}
+
+// Calls recorded before the provider was stored: guess it from the shape.
+function guessProvider(payload: Record<string, unknown>): string {
+  if (isObj(payload.results)) return "deepgram";
+  if (!("segments" in payload) && Array.isArray(payload.words)) return "elevenlabs";
+  return "openai";
+}
+
+// Segment lines from a raw provider payload, read the way the provider that
+// made the call answers. Returns null when nothing is recognized.
+function extractRawSegments(provider: string | undefined, payload: unknown): RawLine[] | null {
+  if (!isObj(payload)) return null;
+  let out: RawLine[] = [];
+  switch (provider ?? guessProvider(payload)) {
+    case "deepgram":
+      if (isObj(payload.results)) out = deepgramLines(payload.results);
+      break;
+    case "elevenlabs":
+      if (Array.isArray(payload.words)) out = elevenLabsLines(payload.words);
+      break;
+    case "openai":
+      out = openAiLines(payload);
+      break;
   }
   return out.length > 0 ? out : null;
 }
@@ -392,7 +485,7 @@ function extractRawSegments(payload: unknown): { start: number; end: number; tex
 function RawTranscriptionCallRow({ call }: { call: RawTranscriptionCall }) {
   const [open, setOpen] = useState(false);
   const [showJson, setShowJson] = useState(false);
-  const segs = extractRawSegments(call.payload);
+  const segs = extractRawSegments(call.provider, call.payload);
   const multi = call.parts > 1;
   return (
     <div className="job-row">

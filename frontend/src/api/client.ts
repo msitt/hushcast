@@ -340,6 +340,8 @@ export interface RawTranscriptionCall {
   owned_start_s: number | null;
   owned_end_s: number | null;
   elapsed_s: number;
+  // transcription_provider at call time, missing on calls from before providers
+  provider?: string;
   url: string;
   model: string;
   payload: unknown;

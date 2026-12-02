@@ -59,6 +59,9 @@ def _record_raw_call(
             "audio_s": audio_s,
             "upload_bytes": upload_bytes,
             "cost_usd": result.cost_usd,
+            # tells the debug view how to read the payload, since a reprocess under
+            # another provider appends to the same file
+            "provider": str(ctx.settings.get("transcription_provider") or "openai"),
             "url": transcriber.base_url,
             "model": str(ctx.settings.get("transcription_model") or ""),
             "payload": result.raw_payload,
