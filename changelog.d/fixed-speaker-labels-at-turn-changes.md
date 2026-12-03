@@ -1,0 +1,1 @@
+- With speaker diarization on, lines where one speaker hands off to another no longer carry the wrong speaker's label. This mostly affected Deepgram transcripts of interviews.

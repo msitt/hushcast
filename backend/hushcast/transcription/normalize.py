@@ -150,6 +150,56 @@ def distribute_words(segments: list[TranscriptSegment], raw_words: list[Any]) ->
             ordered[i].words.append(w)
 
 
+def _speaker_runs(words: list[Word]) -> list[list[Word]]:
+    """Words grouped into runs of one speaker. An unlabeled word stays with the
+    run it falls in, so it never starts a new one."""
+    runs: list[list[Word]] = []
+    current: str | None = None
+    for w in words:
+        if runs and (w.speaker is None or current is None or w.speaker == current):
+            runs[-1].append(w)
+        else:
+            runs.append([w])
+        current = w.speaker or current
+    return runs
+
+
+def split_at_speaker_changes(segments: list[TranscriptSegment]) -> list[TranscriptSegment]:
+    """Split each segment where its word-level speaker changes.
+
+    Providers group words into lines by pauses, not by who is talking: a
+    Deepgram utterance can hold the end of one speaker's turn and the start of
+    the next, labeled with whoever spoke more. Every line split from it later
+    would carry that one label. The word labels are right, so each piece takes
+    its speaker from its own words.
+    """
+    out: list[TranscriptSegment] = []
+    for seg in segments:
+        runs = _speaker_runs(seg.words)
+        labels = [next((w.speaker for w in run if w.speaker), None) for run in runs]
+        if len(runs) <= 1:
+            if labels and labels[0]:
+                seg.speaker = labels[0]
+            out.append(seg)
+            continue
+        tokens = seg.text.split()
+        aligned = len(tokens) == len(seg.words)
+        i = 0
+        for n, (run, label) in enumerate(zip(runs, labels, strict=True)):
+            text = " ".join(tokens[i : i + len(run)]) if aligned else " ".join(w.text.strip() for w in run)
+            i += len(run)
+            out.append(
+                TranscriptSegment(
+                    text=text,
+                    start=seg.start if n == 0 else run[0].start,
+                    end=seg.end if n == len(runs) - 1 else max(w.end for w in run),
+                    speaker=label or seg.speaker,
+                    words=run,
+                )
+            )
+    return out
+
+
 def finish_transcript(
     segments: list[TranscriptSegment],
     *,
@@ -158,6 +208,7 @@ def finish_transcript(
     music: list[tuple[float, float]] | None = None,
 ) -> Transcript:
     """The clean-up every provider's transcript gets before it is stored."""
+    segments = split_at_speaker_changes(segments)
     # Some providers echo a placeholder speaker (e.g. "SPEAKER_00") on every
     # segment even when they didn't actually diarize. A single distinct
     # speaker across the whole transcript carries no information, so strip

@@ -148,6 +148,34 @@ def test_deepgram_without_utterances_builds_lines_from_words():
     ]
 
 
+def test_deepgram_utterance_spanning_a_speaker_change_is_split():
+    # Deepgram breaks utterances at pauses, not speaker changes, and labels a
+    # mixed one with whoever spoke more. Seen in production: the host's
+    # question carried the guest's label.
+    words = [
+        ("What's", 0.0, 0.4, 0), ("changed?", 0.4, 1.0, 0),
+        ("I", 1.4, 1.5, 1), ("mean,", 1.5, 1.8, 1), ("well,", 1.8, 2.0, 1), ("the", 2.0, 2.1, 1),
+        ("warehouse", 2.1, 2.6, 1), ("is", 2.6, 2.7, 1), ("for", 2.7, 2.9, 1), ("sale", 2.9, 3.2, 1),
+    ]
+    payload = {
+        "metadata": {"duration": 4.0},
+        "results": {"channels": [{"alternatives": [{}]}], "utterances": [{
+            "start": 0.0, "end": 3.2, "channel": 0, "speaker": 1,
+            "transcript": "What's changed? I mean, well, the warehouse is for sale",
+            "words": [
+                {"word": w.lower(), "punctuated_word": w, "start": s, "end": e, "speaker": sp}
+                for w, s, e, sp in words
+            ],
+        }]},
+    }
+    t = DeepgramTranscriber._normalize(payload)
+    assert [(s.speaker, s.text, s.start, s.end) for s in t.segments] == [
+        ("SPEAKER_00", "What's changed?", 0.0, 1.0),
+        ("SPEAKER_01", "I mean, well, the warehouse is for sale", 1.4, 3.2),
+    ]
+    assert all(w.speaker == s.speaker for s in t.segments for w in s.words)
+
+
 def test_deepgram_single_speaker_dropped():
     payload = load("deepgram_listen.json")
     for u in payload["results"]["utterances"]:

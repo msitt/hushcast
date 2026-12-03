@@ -327,6 +327,39 @@ def test_speakers_on_words_only_start_new_lines():
     ]
 
 
+def test_segment_label_follows_its_words():
+    # whisperx labels a segment by its majority speaker, the words say who
+    # actually spoke. Unlabeled words stay with the run they fall in.
+    t = normalize({"segments": [
+        {"start": 0.0, "end": 4.0, "text": "sure thing so anyway", "speaker": "SPEAKER_01", "words": [
+            {"word": "sure", "start": 0.0, "end": 0.5, "speaker": "SPEAKER_00"},
+            {"word": "thing", "start": 0.5, "end": 1.0},
+            {"word": "so", "start": 2.0, "end": 2.5, "speaker": "SPEAKER_01"},
+            {"word": "anyway", "start": 2.5, "end": 4.0, "speaker": "SPEAKER_01"},
+        ]},
+    ]})
+    assert [(s.speaker, s.text, s.start, s.end) for s in t.segments] == [
+        ("SPEAKER_00", "sure thing", 0.0, 1.0),
+        ("SPEAKER_01", "so anyway", 2.0, 4.0),
+    ]
+
+
+def test_speaker_split_without_token_alignment_uses_word_text():
+    t = normalize({"segments": [
+        {"start": 0.0, "end": 3.0, "text": "it's 3 PM ok", "speaker": "SPEAKER_00", "words": [
+            {"word": "it's", "start": 0.0, "end": 0.4, "speaker": "SPEAKER_00"},
+            {"word": "three", "start": 0.4, "end": 0.8, "speaker": "SPEAKER_00"},
+            {"word": "p", "start": 0.8, "end": 0.9, "speaker": "SPEAKER_00"},
+            {"word": "m", "start": 0.9, "end": 1.0, "speaker": "SPEAKER_00"},
+            {"word": "ok", "start": 2.0, "end": 3.0, "speaker": "SPEAKER_01"},
+        ]},
+    ]})
+    assert [(s.speaker, s.text) for s in t.segments] == [
+        ("SPEAKER_00", "it's three p m"),
+        ("SPEAKER_01", "ok"),
+    ]
+
+
 def test_extra_params_form_values():
     form = OpenAICompatTranscriber._form_value
     assert form(5) == "5"
