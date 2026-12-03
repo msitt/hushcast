@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Notes for the next release are collected in [changelog.d/](changelog.d/) and are combined into this file when a release is cut.
 
+## [1.10.2] - 2026-12-03
+
+### Fixed
+
+- With speaker diarization on, lines where one speaker hands off to another no longer carry the wrong speaker's label. This mostly affected Deepgram transcripts of interviews.
+
 ## [1.10.1] - 2026-12-02
 
 ### Changed
