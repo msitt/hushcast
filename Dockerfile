@@ -2,7 +2,7 @@
 # Shell-form CMD is deliberate (${HUSHCAST_PORT} expansion; exec handles signals)
 
 # --- stage 1: build the SPA ---
-FROM node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS frontend
+FROM node:26-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS frontend
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
