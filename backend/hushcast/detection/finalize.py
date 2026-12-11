@@ -43,7 +43,8 @@ def finalize(
     settings: dict[str, Any],
 ) -> Finalized:
     # boundary refinement is a no-op when the transcript has no word timestamps
-    refine_gaps = refine.word_gaps(refine.collect_words(transcript), duration) or None
+    words = refine.collect_words(transcript)
+    refine_gaps = refine.word_gaps(words, duration) or None
 
     final = seg.postprocess(
         result.segments,
@@ -56,6 +57,7 @@ def finalize(
         bridge_max_gap_s=float(settings["cue_bridge_max_gap_s"]),
         edge_max_extension_s=float(settings["cue_edge_max_extension_s"]),
         refine_gaps=refine_gaps,
+        refine_junctions=refine.word_junctions(words),
         refine_window_s=float(settings["refine_window_s"]),
         refine_min_gap_s=float(settings["refine_min_gap_s"]),
         max_removed_pct=None,  # the circuit breakers run below, after the promo check

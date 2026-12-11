@@ -256,6 +256,7 @@ def postprocess(
     bridge_max_gap_s: float = 0.0,
     edge_max_extension_s: float = 0.0,
     refine_gaps: list[refine_mod.WordGap] | None = None,
+    refine_junctions: list[refine_mod.WordGap] | None = None,
     refine_window_s: float = 2.0,
     refine_min_gap_s: float = 0.15,
 ) -> list[AdSegment]:
@@ -270,7 +271,11 @@ def postprocess(
         )
     if refine_gaps:
         segments = refine_mod.refine_boundaries(
-            segments, refine_gaps, window_s=refine_window_s, min_gap_s=refine_min_gap_s
+            segments,
+            refine_gaps,
+            window_s=refine_window_s,
+            min_gap_s=refine_min_gap_s,
+            junctions=refine_junctions,
         )
     if max_removed_pct is not None:
         check_removed_fraction(segments, duration, max_removed_pct)

@@ -1,9 +1,12 @@
+import math
+
 from hushcast.detection.refine import (
     WordGap,
     collect_words,
     count_moved,
     refine_boundaries,
     word_gaps,
+    word_junctions,
 )
 from hushcast.detection.segments import AdSegment
 from hushcast.transcription.base import Transcript, TranscriptSegment, Word
@@ -52,6 +55,19 @@ class TestCollect:
 
     def test_word_gaps_empty_words(self):
         assert word_gaps([], 10.0) == []
+
+    def test_word_junctions_keep_zero_width_and_edges(self):
+        words = [
+            Word(text="a", start=0.3, end=0.9),
+            Word(text="b", start=0.9, end=1.5),  # back to back with a
+            Word(text="c", start=1.4, end=2.0),  # overlaps b: no junction
+        ]
+        assert word_junctions(words) == [
+            WordGap(0.0, 0.3), WordGap(0.9, 0.9), WordGap(2.0, math.inf)
+        ]
+
+    def test_word_junctions_empty_words(self):
+        assert word_junctions([]) == []
 
 
 class TestRefine:
@@ -199,3 +215,85 @@ class TestRefine:
         after = refine_boundaries(before, self.GAPS, window_s=4, min_gap_s=0.15)
         assert count_moved(before, after) == 2
         assert count_moved(before, before) == 0
+
+
+# Deepgram nova-3 words around a WorkOS sponsor read, timed back to back
+# within each speaker's run. Snapping puts the ad start on the line
+# "But before we tell that story," at 3454.545.
+LEAD_IN_WORDS = [
+    Word(text=t, start=a, end=b)
+    for t, a, b in [
+        ("company.", 3451.5852, 3452.0652),
+        ("GKC.", 3452.225, 3453.0251),
+        ("Yes.", 3453.0251, 3453.5051),
+        ("In", 3453.5051, 3453.745),
+        ("his", 3453.745, 3453.985),
+        ("notebook.", 3453.985, 3454.5452),
+        ("But", 3454.5452, 3454.7852),
+        ("before", 3454.7852, 3455.0251),
+        ("we", 3455.0251, 3455.105),
+        ("tell", 3455.105, 3455.345),
+        ("that", 3455.345, 3455.5852),
+        ("story,", 3455.5852, 3456.1453),
+        ("now", 3456.465, 3456.625),
+        ("is", 3456.625, 3456.865),
+    ]
+]
+
+
+class TestStayOnJunction:
+    def refine(self, segments, words, **kw):
+        kw.setdefault("window_s", 2)
+        kw.setdefault("min_gap_s", 0.15)
+        return refine_boundaries(segments, word_gaps(words), junctions=word_junctions(words), **kw)
+
+    def test_lead_in_line_kept_in_cut(self):
+        # Regression: with no pause before "But", the only qualifying gap in
+        # the window was the comma pause after "story," 1.6s into the ad, and
+        # refinement moved the start there, leaving the lead-in in the audio.
+        out = self.refine([seg(3454.5452, 3583.29)], LEAD_IN_WORDS)
+        assert out[0].start == 3454.5452
+
+    def test_without_junctions_old_behavior(self):
+        out = refine_boundaries(
+            [seg(3454.5452, 3583.29)], word_gaps(LEAD_IN_WORDS), window_s=2, min_gap_s=0.15
+        )
+        assert out[0].start == (3456.1453 + 3456.465) / 2
+
+    def test_end_on_junction_stays(self):
+        # mirror case: an ad end on a line end, with a short pause one clause
+        # back. Pulling the end back would leave "...that story," of the ad.
+        words = [
+            Word(text="sent", start=10.0, end=10.4),
+            Word(text="you.", start=10.7, end=11.0),  # 0.3s gap 1.5s before the end
+            Word(text="And", start=11.0, end=11.3),
+            Word(text="now", start=11.3, end=11.6),
+            Word(text="back.", start=11.6, end=12.5),
+            Word(text="So", start=12.5, end=12.8),
+        ]
+        out = self.refine([seg(0.0, 12.5)], words)
+        assert out[0].end == 12.5
+
+    def test_clear_pause_nearby_still_wins(self):
+        # a wide pause 1s into the ad beats staying put on the junction
+        words = [
+            Word(text="show.", start=0.0, end=10.0),
+            Word(text="This", start=10.0, end=10.5),  # boundary on this junction
+            Word(text="is", start=10.5, end=11.0),
+            Word(text="sponsored.", start=11.8, end=12.5),  # 0.8s pause at 11.0
+        ]
+        out = self.refine([seg(10.0, 30.0)], words)
+        assert out[0].start == 11.4
+
+    def test_pause_at_boundary_still_centers(self):
+        # boundary on the edge of a qualifying pause: it moves into the pause
+        words = [Word(text="show.", start=0.0, end=10.0), Word(text="This", start=10.4, end=11.0)]
+        out = self.refine([seg(10.0, 30.0)], words)
+        assert out[0].start == 10.2
+
+    def test_mid_word_boundary_moves_as_before(self):
+        # a boundary inside a word is no cut point: refinement moves it to the
+        # gap even when the gap is weak
+        words = [Word(text="long", start=0.0, end=10.8), Word(text="word", start=11.1, end=12.0)]
+        out = self.refine([seg(10.0, 30.0)], words)
+        assert out[0].start == 10.95
