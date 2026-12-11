@@ -69,13 +69,20 @@ def build_lines(
 def boundaries(transcript: Transcript) -> list[float]:
     """All segment starts/ends: the only timestamps the LLM may legally use.
 
+    Exact, though the prompt shows times to 0.1 s: snapping matches the LLM's
+    rounded value to the nearest one anyway, and a rounded edge can land up to
+    50 ms inside a word. Starts and ends share one pool on purpose: the LLM
+    often starts a segment at the end of the line before it, or ends one at
+    the start of the next line. Forcing a start onto a line start would move
+    such a cut across the gap, sometimes past a whole line of content.
+
     Deliberately transcript-only: cue timestamps are prompt context, not legal
     cut points.
     """
     out: set[float] = set()
     for s in transcript.segments:
-        out.add(round(s.start, 1))
-        out.add(round(s.end, 1))
+        out.add(s.start)
+        out.add(s.end)
     return sorted(out)
 
 

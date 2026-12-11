@@ -51,6 +51,15 @@ def test_boundaries_sorted_unique():
     assert boundaries(t) == [0.0, 10.0, 20.0, 30.0]
 
 
+def test_boundaries_exact_not_rounded():
+    t = Transcript(
+        language="en", duration=10,
+        segments=[TranscriptSegment(text="a", start=0.0, end=4.5452),
+                  TranscriptSegment(text="b", start=4.5452, end=9.96)],
+    )
+    assert boundaries(t) == [0.0, 4.5452, 9.96]
+
+
 def test_cue_lines_interleaved_in_time_order():
     t = make_transcript(3)
     cues = [Cue(start=12.0, end=17.2, kind="music"), Cue(start=25.0, end=28.0, kind="noenergy")]

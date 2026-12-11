@@ -46,6 +46,21 @@ class TestSnap:
     def test_no_boundaries_passthrough(self):
         assert snap_to_boundaries([seg(1, 2)], [], tolerance_s=5) == [seg(1, 2)]
 
+    def test_keeps_exact_line_times(self):
+        # The prompt shows 3454.5, the line starts at 3454.545. Snapping must
+        # land on the exact time: a rounded one is inside the previous word.
+        out = snap_to_boundaries([seg(3454.5, 3583.3)], [3454.545, 3583.29], tolerance_s=5)
+        assert out == [seg(3454.545, 3583.29)]
+
+    def test_start_may_land_on_a_line_end(self):
+        # Regression: the LLM started an ad break after the line [258.0-261.98]
+        # by giving its end. Snapping only to line starts pulled the cut back
+        # to 258.0 and cut that whole line of content.
+        lines = [(252.6, 257.58), (258.0, 261.98), (282.6, 290.0)]
+        bounds = sorted({t for line in lines for t in line})
+        out = snap_to_boundaries([seg(262.0, 290.0)], bounds, tolerance_s=15)
+        assert out == [seg(261.98, 290.0)]
+
 
 class TestFilterShort:
     def test_duration(self):
