@@ -40,6 +40,7 @@ const CATEGORY_CLASS: Record<string, string> = {
 type MarkKind = "ad" | "not_ad" | "optional";
 
 const REPROCESS_OPTIONS = [
+  { step: "cut", label: "Re-cut", hint: "applies segment edits" },
   { step: "detect", label: "Re-detect ads", hint: "keeps transcript" },
   { step: "transcribe", label: "Re-transcribe", hint: "new transcript, cues and ads" },
   { step: "download", label: "Redo from download", hint: "refetches source audio" },
