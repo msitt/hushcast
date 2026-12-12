@@ -1,1 +1,0 @@
-- Ad cuts no longer drift off a clean line break when the transcript has no pause there. This left a sponsor read's lead-in (like "But before we tell that story,") in the episode, or cut the last words of the show before it.

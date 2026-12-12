@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Notes for the next release are collected in [changelog.d/](changelog.d/) and are combined into this file when a release is cut.
 
+## [1.10.3] - 2026-12-12
+
+### Changed
+
+- Updated dependencies.
+
+### Fixed
+
+- Ad cuts no longer drift off a clean line break when the transcript has no pause there. This left a sponsor read's lead-in (like "But before we tell that story,") in the episode, or cut the last words of the show before it.
+
 ## [1.10.2] - 2026-12-03
 
 ### Fixed
